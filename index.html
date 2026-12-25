@@ -29,6 +29,18 @@
   </header>
 
   <main>
+    <form id="setup" class="setup" hidden>
+      <h2 class="setup-title">فيه خطوة واحدة فاضلة</h2>
+      <p class="setup-say">الصق اللينك اللي فيه الكود، عشان البرنامج يعرف يقرا منين. مرة واحدة بس.</p>
+      <label class="setup-label" for="gist-in">لينك اللوحة</label>
+      <input id="gist-in" class="setup-in" type="text" inputmode="url" dir="ltr"
+             autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="https://…/#g=…" required>
+      <p id="setup-err" class="setup-err" role="alert" hidden></p>
+      <button type="submit" class="setup-go">احفظ وافتح اللوحة</button>
+    </form>
+
+    <div id="board-all">
     <section class="headline" aria-labelledby="connects-label">
       <p class="figure" id="connects"><span class="skel skel-figure"></span></p>
       <p class="figure-label" id="connects-label">Connects</p>
@@ -47,6 +59,7 @@
       <li class="row"><span class="skel skel-row"></span></li>
       <li class="row"><span class="skel skel-row"></span></li>
     </ol>
+    </div>
   </main>
 
   <footer class="foot">

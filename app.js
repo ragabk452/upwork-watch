@@ -1,6 +1,6 @@
 /* Upwork Watch — reads one JSON and draws the board. No framework, no build. */
 
-const GIST = new URLSearchParams(location.hash.slice(1)).get('g')
+let GIST = new URLSearchParams(location.hash.slice(1)).get('g')
   || localStorage.getItem('gist')
   || '';
 if (GIST) localStorage.setItem('gist', GIST);
@@ -144,6 +144,44 @@ function fail(msg) {
   note.textContent = 'جرّب تحديث، أو افتح اللينك اللي فيه ‎#g=‎ تاني.';
 }
 
+/* ---------- first run ----------
+   Installed on the home screen there is no address bar, and on iOS the app gets
+   its own storage, so the id from the browser does not travel with it. Ask once. */
+function askForLink() {
+  $('board-all').hidden = true;
+  $('setup').hidden = false;
+  $('stamp').textContent = '';
+  $('refresh').hidden = true;
+  $('gist-in').focus();
+}
+
+function idFrom(text) {
+  const m = String(text).trim().match(/\b[0-9a-f]{20,40}\b/i);
+  return m ? m[0].toLowerCase() : '';
+}
+
+$('setup').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = $('gist-in');
+  const err = $('setup-err');
+  const id = idFrom(input.value);
+  if (!id) {
+    input.setAttribute('aria-invalid', 'true');
+    err.hidden = false;
+    err.textContent = 'مش لاقي الكود في اللي اتلصق. اللينك بيبقى آخره ‎#g=‎ وبعدها حروف وأرقام.';
+    input.focus();
+    return;
+  }
+  input.removeAttribute('aria-invalid');
+  err.hidden = true;
+  GIST = id;
+  localStorage.setItem('gist', id);
+  $('setup').hidden = true;
+  $('board-all').hidden = false;
+  $('refresh').hidden = false;
+  load();
+});
+
 async function load() {
   const btn = $('refresh');
   btn.dataset.busy = 'true';
@@ -163,7 +201,7 @@ async function load() {
       note.hidden = false;
       note.textContent = 'مفيش نت — دي آخر نسخة محفوظة.';
     } else if (e.message === 'no-gist') {
-      fail('اللينك ناقص الجزء اللي بعد ‎#‎. افتح اللينك الكامل اللي اتبعتلك.');
+      askForLink();
     } else {
       fail('مش قادر أجيب الداتا.');
     }

@@ -217,3 +217,37 @@ a, button { touch-action: manipulation; font: inherit; }
   .skel { animation: pulse 1.6s ease-in-out infinite; }
   @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
 }
+
+/* ---------- first-run setup (the installed app has no address bar) ---------- */
+.setup { margin-top: 40px; display: flex; flex-direction: column; }
+.setup-title { font-size: 22px; font-weight: 700; }
+.setup-say { margin-top: 8px; color: var(--dim); max-width: 34ch; }
+.setup-label { margin-top: 24px; font-size: 13px; color: var(--dim); }
+.setup-in {
+  margin-top: 8px;
+  min-height: 48px;
+  padding-inline: 14px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  font: inherit;
+  text-align: start;
+}
+.setup-in:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; border-color: var(--live); }
+.setup-in[aria-invalid="true"] { border-color: var(--down); }
+.setup-err { margin-top: 8px; color: var(--down); font-size: 14px; }
+.setup-go {
+  margin-top: 20px;
+  min-height: 48px;
+  padding-inline: 20px;
+  background: var(--text);
+  color: var(--ground);
+  border: 0;
+  border-radius: var(--r-ctl);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.setup-go:hover { background: #fff; }

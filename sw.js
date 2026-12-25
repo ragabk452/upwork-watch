@@ -1,6 +1,6 @@
 /* Caches the shell so the app opens instantly and works with no signal.
    Data is never cached here: app.js keeps the last reading in localStorage. */
-const SHELL = 'watch-shell-v1';
+const SHELL = 'watch-shell-v2';
 const FILES = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

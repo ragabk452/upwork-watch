@@ -1,7 +1,14 @@
 /* Caches the shell so the app opens instantly and works with no signal.
    Data is never cached here: app.js keeps the last reading in localStorage. */
-const SHELL = 'watch-shell-v2';
-const FILES = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const SHELL = 'watch-shell-v3';
+const FILES = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+  'fonts/plex-ar-400-arabic.woff2',
+  'fonts/plex-ar-400-latin.woff2',
+  'fonts/plex-ar-600-arabic.woff2',
+  'fonts/plex-ar-600-latin.woff2',
+  'fonts/plex-ar-700-arabic.woff2',
+  'fonts/plex-ar-700-latin.woff2'
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

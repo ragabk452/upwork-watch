@@ -283,6 +283,8 @@ a, button { touch-action: manipulation; font: inherit; }
 
 /* ---------- first-run setup (the installed app has no address bar) ---------- */
 .setup { margin-top: 40px; display: flex; flex-direction: column; }
+/* a class with display: flex outranks the UA sheet's [hidden] { display: none } */
+.setup[hidden] { display: none; }
 .setup-title { font-size: 22px; font-weight: 700; }
 .setup-say { margin-top: 8px; color: var(--dim); max-width: 34ch; }
 .setup-label { margin-top: 24px; font-size: 13px; color: var(--dim); }

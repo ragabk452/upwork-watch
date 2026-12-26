@@ -316,3 +316,89 @@ a, button { touch-action: manipulation; font: inherit; }
   align-self: flex-start;
 }
 .setup-go:hover { background: #fff; }
+
+/* ---------- تعليقات النهاردة ----------
+   A to-do list, not a measurement, so it borrows nothing from the track: no marker,
+   no amber. It sits above the board because it expires at the end of the day and the
+   board does not. Hidden entirely when there is nothing to do, so the app is unchanged. */
+.li { margin-top: 28px; }
+.li-title { font-size: 17px; font-weight: 600; }
+.li-stale { margin-top: 6px; color: var(--down); font-size: 14px; }
+.li-scan { margin-top: 12px; color: var(--dim); font-size: 13px; }
+.li-list { margin-top: 14px; display: grid; gap: 12px; list-style: none; padding: 0; }
+
+.li-item {
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-row);
+}
+.li-who { font-weight: 600; }
+.li-role, .li-why { margin-top: 4px; color: var(--dim); font-size: 14px; }
+
+/* A hold is a stop, not a change — it takes the red, never the reserved amber. */
+.li-hold {
+  margin-top: 10px;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--down);
+  color: var(--down);
+  font-size: 14px;
+}
+
+.li-text {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: start;
+  white-space: pre-wrap;
+  max-height: 8.5em;
+  overflow: hidden;
+  position: relative;
+}
+.li-text::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2.2em;
+  background: linear-gradient(to bottom, transparent, var(--ground));
+  pointer-events: none;
+}
+.li-text[data-open="true"] { max-height: none; }
+.li-text[data-open="true"]::after { display: none; }
+.li-more {
+  margin-top: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  background: none;
+  color: var(--dim);
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.li-acts { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.li-act {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 16px;
+  border-radius: var(--r-ctl);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+}
+.li-act[data-primary="true"] { background: var(--text); color: var(--ground); border-color: var(--text); }
+.li-act[data-primary="true"]:hover { background: #fff; }
+.li-act:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+.li-act[data-done="true"] { border-color: var(--up); color: var(--up); background: none; }

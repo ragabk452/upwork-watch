@@ -9,6 +9,7 @@ const DEMO = new URLSearchParams(location.hash.slice(1)).has('demo');
 const DATA = id => DEMO
   ? `demo-status.json?t=${Date.now()}`
   : `https://gist.githubusercontent.com/ragabk452/${id}/raw/status.json?t=${Date.now()}`;
+const LI = id => `https://gist.githubusercontent.com/ragabk452/${id}/raw/linkedin.json?t=${Date.now()}`;
 
 const $ = id => document.getElementById(id);
 const AR = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
@@ -94,6 +95,124 @@ function drawRow(l) {
 
   li.append(head, track, foot);
   return li;
+}
+
+
+/* ---------- تعليقات النهاردة ----------
+   Two taps on a phone: انسخ, then افتح البوست — which opens the LinkedIn app, where the
+   paste and the Post are his. Nothing here writes to LinkedIn. */
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // iOS refuses the async API outside a short gesture window; fall back.
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.append(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
+function drawComment(it) {
+  const li = document.createElement('li');
+  li.className = 'li-item';
+
+  const who = document.createElement('p');
+  who.className = 'li-who';
+  who.textContent = it.who;
+
+  const role = document.createElement('p');
+  role.className = 'li-role';
+  role.textContent = it.role || '';
+
+  const why = document.createElement('p');
+  why.className = 'li-why';
+  why.textContent = it.why || '';
+
+  li.append(who, role, why);
+
+  if (it.hold) {
+    const hold = document.createElement('p');
+    hold.className = 'li-hold';
+    hold.setAttribute('role', 'note');
+    hold.textContent = it.hold;
+    li.append(hold);
+  }
+
+  // The comment is written in the post's own language, so it carries its own direction.
+  const text = document.createElement('p');
+  text.className = 'li-text';
+  text.dir = /^[\u0600-\u06FF]/.test(it.comment.trim()) ? 'rtl' : 'ltr';
+  text.textContent = it.comment;
+  li.append(text);
+
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'li-more';
+  more.textContent = 'اعرض التعليق كامل';
+  more.addEventListener('click', () => {
+    const open = text.dataset.open === 'true';
+    text.dataset.open = open ? 'false' : 'true';
+    more.textContent = open ? 'اعرض التعليق كامل' : 'اطوِه';
+  });
+
+  const acts = document.createElement('div');
+  acts.className = 'li-acts';
+
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'li-act';
+  copy.dataset.primary = 'true';
+  copy.textContent = 'انسخ التعليق';
+  copy.addEventListener('click', async () => {
+    const ok = await copyText(it.comment);
+    copy.textContent = ok ? 'اتنسخ ✓' : 'انسخه بإيدك من فوق';
+    copy.dataset.done = ok ? 'true' : 'false';
+    copy.dataset.primary = 'false';
+    setTimeout(() => {
+      copy.textContent = 'انسخ التعليق';
+      copy.dataset.done = 'false';
+      copy.dataset.primary = 'true';
+    }, 2500);
+  });
+
+  const open = document.createElement('a');
+  open.className = 'li-act';
+  open.href = it.url;
+  open.target = '_blank';
+  open.rel = 'noopener';
+  open.textContent = 'افتح البوست';
+
+  acts.append(copy, open);
+  li.append(more, acts);
+  return li;
+}
+
+function renderLi(d) {
+  const sec = $('li');
+  if (!d || !d.ok || !d.items?.length) { sec.hidden = true; return; }
+
+  $('li-list').replaceChildren(...d.items.map(drawComment));
+
+  const stale = $('li-stale');
+  const old = d.day !== today();
+  stale.hidden = !old;
+  stale.textContent = old ? `دي تعليقات ${d.day}، مش بتاعة النهاردة. الماك غالبًا كان نايم.` : '';
+
+  $('li-scan').textContent = `اتفحص ${d.candidates ?? '—'} بوست، دول أحسن ${d.items.length}.`;
+  sec.hidden = false;
 }
 
 function render(d) {
@@ -182,6 +301,21 @@ $('setup').addEventListener('submit', e => {
   load();
 });
 
+/* Its own request, and its own failure: a broken comments file must not blank the board. */
+async function loadLi() {
+  if (!GIST) { renderLi(null); return; }
+  try {
+    const r = await fetch(LI(GIST), { cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const d = await r.json();
+    localStorage.setItem('lastLi', JSON.stringify(d));
+    renderLi(d);
+  } catch {
+    const cached = localStorage.getItem('lastLi');
+    renderLi(cached ? JSON.parse(cached) : null);
+  }
+}
+
 async function load() {
   const btn = $('refresh');
   btn.dataset.busy = 'true';
@@ -193,10 +327,12 @@ async function load() {
     const d = await r.json();
     localStorage.setItem('last', JSON.stringify(d));
     render(d);
+    loadLi();
   } catch (e) {
     const cached = localStorage.getItem('last');
     if (cached) {
       render(JSON.parse(cached));
+      loadLi();
       const note = $('note');
       note.hidden = false;
       note.textContent = 'مفيش نت — دي آخر نسخة محفوظة.';

@@ -1,6 +1,6 @@
 /* Caches the shell so the app opens instantly and works with no signal.
    Data is never cached here: app.js keeps the last reading in localStorage. */
-const SHELL = 'watch-shell-v5';
+const SHELL = 'watch-shell-v7';
 
 /* Fonts and icons are byte-identical forever, so they are cache-first.
    The three files that change — the page, the script, the styles — are

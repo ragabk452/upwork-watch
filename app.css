@@ -135,10 +135,54 @@ a, button { touch-action: manipulation; font: inherit; }
   justify-content: space-between;
   gap: 16px;
 }
-.mark-word {
+/* The installed app's icon is its name, so the wordmark was an accessory.
+   The two tabs take its place and say what the app is for instead. */
+.away {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding-inline: 12px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .15s ease, background-color .15s ease;
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { background: var(--text); color: var(--ground); }
+/* The count is the only way to see there is work waiting while reading the board. */
+.tab-n {
+  min-width: 20px;
+  padding-inline: 4px;
+  border-radius: 10px;
+  background: var(--live);
+  color: var(--ground);
+  font-size: 12px;
   font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .refresh {
   min-height: 44px;
@@ -317,88 +361,130 @@ a, button { touch-action: manipulation; font: inherit; }
 }
 .setup-go:hover { background: #fff; }
 
-/* ---------- تعليقات النهاردة ----------
-   A to-do list, not a measurement, so it borrows nothing from the track: no marker,
-   no amber. It sits above the board because it expires at the end of the day and the
-   board does not. Hidden entirely when there is nothing to do, so the app is unchanged. */
-.li { margin-top: 28px; }
-.li-title { font-size: 17px; font-weight: 600; }
-.li-stale { margin-top: 6px; color: var(--down); font-size: 14px; }
-.li-scan { margin-top: 12px; color: var(--dim); font-size: 13px; }
-.li-list { margin-top: 14px; display: grid; gap: 12px; list-style: none; padding: 0; }
+/* ---------- the queue ----------
+   The second job is a list that empties, so it is drawn as a checklist and not as
+   cards: hairlines between rows, the check at the start edge, and done rows sinking
+   to the bottom in --up. Three identical panels would have been the kit; a row that
+   can be struck through is the one thing a card cannot do. The figure above it is the
+   count still waiting, so the screen opens the same way the board does — one number
+   that states the condition. */
+.queue { margin-top: 26px; list-style: none; }
 
-.li-item {
-  padding: 14px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--r-row);
+.q {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
 }
-.li-who { font-weight: 600; }
-.li-role, .li-why { margin-top: 4px; color: var(--dim); font-size: 14px; }
+.q-body { flex: 1; min-width: 0; }
+.q:first-child { border-top: 0; padding-block-start: 4px; }
 
-/* A hold is a stop, not a change — it takes the red, never the reserved amber. */
-.li-hold {
+.q-check {
+  flex: none;
+  width: 44px; height: 44px;
+  margin-block-start: -8px;
+  margin-inline-start: -12px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.q-check::before {
+  content: "";
+  width: 22px; height: 22px;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.q-check:hover::before { border-color: var(--dim); }
+.q[data-done="true"] .q-check::before {
+  background: var(--up) no-repeat center / 13px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2314161b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8.5l4 4 7-9'/%3E%3C/svg%3E");
+  border-color: var(--up);
+}
+
+.q-who { font-size: 17px; font-weight: 600; line-height: 1.45; }
+.q-why { margin-top: 2px; max-width: 42ch; color: var(--dim); font-size: 14px; }
+
+.q[data-done="true"] .q-who { color: var(--dim); font-weight: 400; }
+.q[data-done="true"] .q-why,
+.q[data-done="true"] .q-hold { display: none; }
+
+/* A hold is a stop, not a change, so it takes --down. The reserved amber stays
+   with the track marker and «اتغيّر من آخر قراءة». It is never behind a tap. */
+.q-hold {
   margin-top: 10px;
-  padding-inline-start: 10px;
+  padding-inline-start: 12px;
+  max-width: 42ch;
   border-inline-start: 2px solid var(--down);
   color: var(--down);
   font-size: 14px;
 }
 
-.li-text {
+.q-text {
   margin-top: 12px;
-  padding: 12px;
-  background: var(--ground);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-radius: var(--r-ctl);
   font-size: 14px;
-  line-height: 1.6;
+  max-width: 46ch;
+  line-height: 1.65;
   text-align: start;
   white-space: pre-wrap;
-  max-height: 8.5em;
-  overflow: hidden;
-  position: relative;
-}
-.li-text::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 2.2em;
-  background: linear-gradient(to bottom, transparent, var(--ground));
-  pointer-events: none;
-}
-.li-text[data-open="true"] { max-height: none; }
-.li-text[data-open="true"]::after { display: none; }
-.li-more {
-  margin-top: 8px;
-  min-height: 44px;
-  padding-inline: 12px;
-  background: none;
-  color: var(--dim);
-  border: 0;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
 }
 
-.li-acts { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
-.li-act {
+.q-acts {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.q-act {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   padding-inline: 16px;
   border-radius: var(--r-ctl);
-  font: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  text-decoration: none;
   border: 1px solid var(--line);
   background: none;
   color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
-.li-act[data-primary="true"] { background: var(--text); color: var(--ground); border-color: var(--text); }
-.li-act[data-primary="true"]:hover { background: #fff; }
-.li-act:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
-.li-act[data-done="true"] { border-color: var(--up); color: var(--up); background: none; }
+.q-act:hover { border-color: var(--dim); }
+.q-act[data-primary="true"] {
+  background: var(--text);
+  color: var(--ground);
+  border-color: var(--text);
+}
+.q-act[data-primary="true"]:hover { background: #fff; }
+.q-act[data-copied="true"] {
+  background: none;
+  color: var(--up);
+  border-color: var(--up);
+}
+/* A text-only control, so reading the comment costs nothing and does not compete
+   with the two real buttons. */
+.q-peek {
+  min-height: 44px;
+  padding-inline: 4px;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font-size: 14px;
+  cursor: pointer;
+}
+.q-peek:hover { color: var(--text); }
+
+.warn { margin-top: 14px; color: var(--down); font-size: 14px; }
+.empty { margin-top: 26px; color: var(--dim); max-width: 34ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

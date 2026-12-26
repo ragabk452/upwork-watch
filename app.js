@@ -98,12 +98,25 @@ function drawRow(l) {
 }
 
 
-/* ---------- تعليقات النهاردة ----------
-   Two taps on a phone: انسخ, then افتح البوست — which opens the LinkedIn app, where the
-   paste and the Post are his. Nothing here writes to LinkedIn. */
+/* ---------- the queue ----------
+   A day's worth of comments, drawn as a checklist because it is meant to empty.
+   Nothing here writes to LinkedIn: انسخ puts the text on the clipboard, افتح البوست
+   hands over to the LinkedIn app, and the Post itself stays Kareem's. اتبعت is his
+   own mark, kept per day so yesterday's ticks never hide today's work. */
 function today() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const doneKey = day => `sent:${day}`;
+function doneSet(day) {
+  try { return new Set(JSON.parse(localStorage.getItem(doneKey(day)) || '[]')); }
+  catch { return new Set(); }
+}
+function markDone(day, url, on) {
+  const set = doneSet(day);
+  on ? set.add(url) : set.delete(url);
+  localStorage.setItem(doneKey(day), JSON.stringify([...set]));
 }
 
 async function copyText(text) {
@@ -125,95 +138,172 @@ async function copyText(text) {
   }
 }
 
-function drawComment(it) {
+let LI_DATA = null;
+
+function drawQueueItem(it, day, done) {
   const li = document.createElement('li');
-  li.className = 'li-item';
+  li.className = 'q';
+  li.dataset.done = done ? 'true' : 'false';
+
+  const check = document.createElement('button');
+  check.type = 'button';
+  check.className = 'q-check';
+  check.setAttribute('aria-pressed', done ? 'true' : 'false');
+  check.setAttribute('aria-label', `اتبعت لـ ${it.who}`);
+  check.addEventListener('click', () => {
+    markDone(day, it.url, li.dataset.done !== 'true');
+    renderLi(LI_DATA);
+  });
 
   const who = document.createElement('p');
-  who.className = 'li-who';
+  who.className = 'q-who';
   who.textContent = it.who;
 
-  const role = document.createElement('p');
-  role.className = 'li-role';
-  role.textContent = it.role || '';
-
   const why = document.createElement('p');
-  why.className = 'li-why';
-  why.textContent = it.why || '';
+  why.className = 'q-why';
+  why.textContent = [it.role, it.why].filter(Boolean).join(' — ');
 
-  li.append(who, role, why);
+  const body = document.createElement('div');
+  body.className = 'q-body';
+  body.append(who, why);
+  li.append(check, body);
+
+  if (done) return li;   // a sent comment needs no warning, no text and no buttons
 
   if (it.hold) {
     const hold = document.createElement('p');
-    hold.className = 'li-hold';
+    hold.className = 'q-hold';
     hold.setAttribute('role', 'note');
     hold.textContent = it.hold;
-    li.append(hold);
+    body.append(hold);
   }
 
   // The comment is written in the post's own language, so it carries its own direction.
   const text = document.createElement('p');
-  text.className = 'li-text';
+  text.className = 'q-text';
   text.dir = /^[\u0600-\u06FF]/.test(it.comment.trim()) ? 'rtl' : 'ltr';
   text.textContent = it.comment;
-  li.append(text);
+  text.hidden = true;
 
-  const more = document.createElement('button');
-  more.type = 'button';
-  more.className = 'li-more';
-  more.textContent = 'اعرض التعليق كامل';
-  more.addEventListener('click', () => {
-    const open = text.dataset.open === 'true';
-    text.dataset.open = open ? 'false' : 'true';
-    more.textContent = open ? 'اعرض التعليق كامل' : 'اطوِه';
+  const peek = document.createElement('button');
+  peek.type = 'button';
+  peek.className = 'q-peek';
+  peek.textContent = 'اقرا التعليق';
+  peek.setAttribute('aria-expanded', 'false');
+  peek.addEventListener('click', () => {
+    text.hidden = !text.hidden;
+    peek.textContent = text.hidden ? 'اقرا التعليق' : 'اخفيه';
+    peek.setAttribute('aria-expanded', String(!text.hidden));
   });
 
   const acts = document.createElement('div');
-  acts.className = 'li-acts';
+  acts.className = 'q-acts';
 
   const copy = document.createElement('button');
   copy.type = 'button';
-  copy.className = 'li-act';
+  copy.className = 'q-act';
   copy.dataset.primary = 'true';
   copy.textContent = 'انسخ التعليق';
   copy.addEventListener('click', async () => {
     const ok = await copyText(it.comment);
-    copy.textContent = ok ? 'اتنسخ ✓' : 'انسخه بإيدك من فوق';
-    copy.dataset.done = ok ? 'true' : 'false';
+    if (!ok) { text.hidden = false; peek.textContent = 'اخفيه'; copy.textContent = 'انسخه من فوق'; return; }
+    copy.textContent = 'اتنسخ';
+    copy.dataset.copied = 'true';
     copy.dataset.primary = 'false';
     setTimeout(() => {
       copy.textContent = 'انسخ التعليق';
-      copy.dataset.done = 'false';
+      copy.dataset.copied = 'false';
       copy.dataset.primary = 'true';
-    }, 2500);
+    }, 2200);
   });
 
   const open = document.createElement('a');
-  open.className = 'li-act';
+  open.className = 'q-act';
   open.href = it.url;
   open.target = '_blank';
   open.rel = 'noopener';
   open.textContent = 'افتح البوست';
 
-  acts.append(copy, open);
-  li.append(more, acts);
+  acts.append(copy, open, peek);
+  body.append(text, acts);
   return li;
 }
 
 function renderLi(d) {
-  const sec = $('li');
-  if (!d || !d.ok || !d.items?.length) { sec.hidden = true; return; }
-
-  $('li-list').replaceChildren(...d.items.map(drawComment));
-
+  LI_DATA = d;
+  const left = $('li-left');
+  const say = $('li-say');
+  const empty = $('li-empty');
   const stale = $('li-stale');
-  const old = d.day !== today();
-  stale.hidden = !old;
-  stale.textContent = old ? `دي تعليقات ${d.day}، مش بتاعة النهاردة. الماك غالبًا كان نايم.` : '';
+  const badge = $('t-li-n');
 
-  $('li-scan').textContent = `اتفحص ${d.candidates ?? '—'} بوست، دول أحسن ${d.items.length}.`;
-  sec.hidden = false;
+  if (!d || !d.ok || !d.items?.length) {
+    left.textContent = '—';
+    say.textContent = 'لسه مفيش تعليقات اتكتبت النهاردة.';
+    $('li-list').replaceChildren();
+    empty.hidden = false;
+    empty.textContent = 'البحث بيشتغل ٨:٤٧ الصبح. لو عدّى الميعاد ومفيش حاجة، الماك غالبًا كان نايم.';
+    stale.hidden = true;
+    badge.hidden = true;
+    return;
+  }
+
+  const day = d.day;
+  const done = doneSet(day);
+  // Unsent first, in the order they were chosen; sent ones sink.
+  const items = [...d.items].sort((a, b) => done.has(a.url) - done.has(b.url));
+  const leftN = d.items.filter(i => !done.has(i.url)).length;
+
+  left.textContent = leftN;
+  $('li-list').replaceChildren(...items.map(it => drawQueueItem(it, day, done.has(it.url))));
+
+  if (leftN === 0) {
+    say.textContent = 'خلصت تعليقات النهاردة.';
+    empty.hidden = false;
+    empty.textContent = 'الجاية بكرة الصبح. شوف لوحة Upwork لحد ما تيجي.';
+  } else {
+    say.textContent = `اتفحص ${d.candidates ?? '—'} بوست، دول أحسن ${d.items.length}.`;
+    empty.hidden = true;
+  }
+
+  const old = day !== today();
+  stale.hidden = !old;
+  stale.textContent = old ? `دول تعليقات ${day}، مش بتوع النهاردة. الماك غالبًا كان نايم.` : '';
+
+  badge.hidden = leftN === 0;
+  badge.textContent = leftN;
+
+  // On a cold open there was no cached reading to choose a screen with, so choose now.
+  if (!userPicked) showView(openingView());
 }
+
+/* ---------- the two screens ---------- */
+const TABS = [
+  { tab: 't-li', view: 'v-li' },
+  { tab: 't-board', view: 'v-board' },
+];
+let userPicked = false;
+function showView(id) {
+  TABS.forEach(t => {
+    const on = t.tab === id;
+    const tab = $(t.tab);
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    $(t.view).hidden = !on;
+  });
+  localStorage.setItem('view', id);
+  scrollTo({ top: 0 });
+}
+TABS.forEach(t => $(t.tab).addEventListener('click', () => { userPicked = true; showView(t.tab); }));
+$('t-li').parentElement.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  // RTL: the left arrow walks forward through the tabs.
+  const i = TABS.findIndex(t => $(t.tab).getAttribute('aria-selected') === 'true');
+  const next = TABS[(i + (e.key === 'ArrowLeft' ? 1 : TABS.length - 1)) % TABS.length];
+  userPicked = true;
+  showView(next.tab);
+  $(next.tab).focus();
+});
 
 function render(d) {
   $('connects').textContent = d.connects ?? '—';
@@ -346,6 +436,17 @@ async function load() {
     $('refresh-label').textContent = 'تحديث';
   }
 }
+
+/* Opens where the work is: the queue while anything is unsent today, the board once
+   it is empty — so the app answers without a tap either way. */
+function openingView() {
+  try {
+    const d = JSON.parse(localStorage.getItem('lastLi') || 'null');
+    if (d?.ok && d.day === today() && d.items.some(i => !doneSet(d.day).has(i.url))) return 't-li';
+  } catch { /* fall through */ }
+  return localStorage.getItem('view') === 't-li' ? 't-li' : 't-board';
+}
+showView(openingView());
 
 $('refresh').addEventListener('click', load);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

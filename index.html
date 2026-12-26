@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Upwork Watch</title>
-<meta name="description" content="حالة الـ listings على Upwork في لمحة.">
+<meta name="description" content="حالة الـ listings على Upwork، وتعليقات LinkedIn الجاهزة، في لمحة.">
 <meta name="theme-color" content="#14161b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,17 +17,30 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board">تخطّي إلى اللوحة</a>
+<a class="skip" href="#view">تخطّي إلى المحتوى</a>
 
 <div class="wrap">
+  <h1 class="away">Upwork Watch</h1>
+
   <header class="top">
-    <h1 class="mark-word">Upwork</h1>
-    <button id="refresh" type="button" class="refresh">
+    <!-- Two jobs with different lifespans: one empties every day, the other is standing.
+         Tabs name them, so neither has to be scrolled past to reach the other. -->
+    <div class="tabs" role="tablist" aria-label="الشاشات">
+      <button type="button" class="tab" role="tab" id="t-li"
+              aria-controls="v-li" aria-selected="true">
+        <span>تعليقات LinkedIn</span><span class="tab-n" id="t-li-n" hidden></span>
+      </button>
+      <button type="button" class="tab" role="tab" id="t-board"
+              aria-controls="v-board" aria-selected="false" tabindex="-1">
+        <span>لوحة Upwork</span>
+      </button>
+    </div>
+    <button id="refresh" type="button" class="refresh" aria-label="تحديث">
       <span id="refresh-label">تحديث</span>
     </button>
   </header>
 
-  <main>
+  <main id="view">
     <form id="setup" class="setup" hidden>
       <h2 class="setup-title">فيه خطوة واحدة فاضلة</h2>
       <p class="setup-say">الصق اللينك اللي فيه الكود، عشان البرنامج يعرف يقرا منين. مرة واحدة بس.</p>
@@ -40,38 +53,49 @@
     </form>
 
     <div id="board-all">
-    <section id="li" class="li" hidden aria-labelledby="li-title">
-      <h2 class="li-title" id="li-title">تعليقات النهاردة</h2>
-      <p id="li-stale" class="li-stale" hidden></p>
-      <ol id="li-list" class="li-list"></ol>
-      <p id="li-scan" class="li-scan"></p>
-    </section>
 
-    <section class="headline" aria-labelledby="connects-label">
-      <p class="figure" id="connects"><span class="skel skel-figure"></span></p>
-      <p class="figure-label" id="connects-label">Connects</p>
-      <p class="verdict" id="verdict"><span class="skel skel-line"></span></p>
-    </section>
+      <!-- ===== تعليقات LinkedIn ===== -->
+      <section id="v-li" role="tabpanel" aria-labelledby="t-li" tabindex="0">
+        <div class="headline">
+          <p class="figure" id="li-left"><span class="skel skel-figure"></span></p>
+          <p class="figure-label" id="li-left-label">تعليقات فاضلة</p>
+          <p class="verdict" id="li-say"><span class="skel skel-line"></span></p>
+        </div>
 
-    <section id="moved" class="moved" hidden aria-live="polite">
-      <h2 class="moved-title">اتغيّر من آخر قراءة</h2>
-      <ul id="moved-list" class="moved-list"></ul>
-    </section>
+        <p id="li-stale" class="warn" hidden></p>
+        <ol class="queue" id="li-list" aria-labelledby="li-left-label"></ol>
+        <p id="li-empty" class="empty" hidden></p>
+      </section>
 
-    <h2 class="board-title" id="board">اللوحة</h2>
-    <ol class="board" id="rows">
-      <li class="row"><span class="skel skel-row"></span></li>
-      <li class="row"><span class="skel skel-row"></span></li>
-      <li class="row"><span class="skel skel-row"></span></li>
-      <li class="row"><span class="skel skel-row"></span></li>
-    </ol>
+      <!-- ===== لوحة Upwork ===== -->
+      <section id="v-board" role="tabpanel" aria-labelledby="t-board" tabindex="0" hidden>
+        <div class="headline">
+          <p class="figure" id="connects"><span class="skel skel-figure"></span></p>
+          <p class="figure-label" id="connects-label">Connects</p>
+          <p class="verdict" id="verdict"><span class="skel skel-line"></span></p>
+        </div>
+
+        <section id="moved" class="moved" hidden aria-live="polite">
+          <h2 class="moved-title">اتغيّر من آخر قراءة</h2>
+          <ul id="moved-list" class="moved-list"></ul>
+        </section>
+
+        <h2 class="board-title" id="board">اللوحة</h2>
+        <ol class="board" id="rows">
+          <li class="row"><span class="skel skel-row"></span></li>
+          <li class="row"><span class="skel skel-row"></span></li>
+          <li class="row"><span class="skel skel-row"></span></li>
+          <li class="row"><span class="skel skel-row"></span></li>
+        </ol>
+        <footer class="foot">
+          <p id="stamp" class="stamp">بيقرأ…</p>
+          <p id="note" class="note" hidden></p>
+        </footer>
+      </section>
+
     </div>
   </main>
 
-  <footer class="foot">
-    <p id="stamp" class="stamp">بيقرأ…</p>
-    <p id="note" class="note" hidden></p>
-  </footer>
 </div>
 
 <script src="app.js"></script>

@@ -352,5 +352,23 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 load();
 
 if ('serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  /* An installed app on the home screen has no reload button. Without this it would
+     sit on an old build until the browser happened to re-check sw.js — which is exactly
+     how the first version of تعليقات النهاردة failed to reach the phone. Check for a new
+     worker every time the app is brought to the front, and reload once when one takes
+     over, so the app is never more than one launch behind. */
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+  });
 }
